@@ -46,6 +46,16 @@
             android:turnScreenOn="true"
             android:theme="@style/Theme.JarvisSveglia.Alarm" />
 
+        <activity
+            android:name=".ReminderActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:launchMode="singleTask"
+            android:taskAffinity="com.draxter.jarvissveglia.reminder"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:theme="@style/Theme.JarvisSveglia.Popup" />
+
         <service
             android:name=".AlarmService"
             android:exported="false"
@@ -57,6 +67,10 @@
 
         <receiver
             android:name=".ReminderReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name=".ReminderActionReceiver"
             android:exported="false" />
 
         <receiver

@@ -82,6 +82,10 @@ class MainActivity : AppCompatActivity() {
         reminderOffsetInput = findViewById(R.id.inputReminderOffset)
         remindersSwitch.isChecked = Prefs.remindersEnabled(this)
         reminderOffsetInput.setText(Prefs.reminderOffsetMinutes(this).toString())
+        findViewById<MaterialSwitch>(R.id.switchPopup).apply {
+            isChecked = Prefs.reminderPopup(this@MainActivity)
+            setOnCheckedChangeListener { _, checked -> Prefs.setReminderPopup(this@MainActivity, checked) }
+        }
         remindersSwitch.setOnCheckedChangeListener { _, checked ->
             Prefs.setRemindersEnabled(this, checked)
             refresh(sync = true)

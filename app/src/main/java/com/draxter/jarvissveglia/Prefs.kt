@@ -84,6 +84,10 @@ object Prefs {
     fun reminderOffsetMinutes(ctx: Context) = sp(ctx).getInt("rem_offset", 0)
     fun setReminderOffsetMinutes(ctx: Context, v: Int) = sp(ctx).edit().putInt("rem_offset", v.coerceIn(0, 120)).apply()
 
+    /** Popup a tutto schermo per i promemoria quando il telefono è bloccato. */
+    fun reminderPopup(ctx: Context) = sp(ctx).getBoolean("rem_popup", true)
+    fun setReminderPopup(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("rem_popup", v).apply()
+
     /** I promemoria si programmano solo per i prossimi giorni (si riaggiornano di continuo). */
     const val REMINDER_DAYS = 2
 

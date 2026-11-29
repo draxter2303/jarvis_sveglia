@@ -88,6 +88,14 @@ object Prefs {
     fun reminderPopup(ctx: Context) = sp(ctx).getBoolean("rem_popup", true)
     fun setReminderPopup(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("rem_popup", v).apply()
 
+    /** Jarvis legge il promemoria ad alta voce (mai col telefono in silenzioso o vibrazione). */
+    fun reminderVoice(ctx: Context) = sp(ctx).getBoolean("rem_voice", true)
+    fun setReminderVoice(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("rem_voice", v).apply()
+
+    /** Mostra il popup anche mentre usi il telefono (permesso "sopra le altre app"). */
+    fun reminderOverlay(ctx: Context) = sp(ctx).getBoolean("rem_overlay", true)
+    fun setReminderOverlay(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("rem_overlay", v).apply()
+
     /** I promemoria si programmano solo per i prossimi giorni (si riaggiornano di continuo). */
     const val REMINDER_DAYS = 2
 

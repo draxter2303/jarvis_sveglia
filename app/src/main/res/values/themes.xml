@@ -37,6 +37,28 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>
 
+    <style name="HudSection">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">24dp</item>
+        <item name="android:layout_marginBottom">6dp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.25</item>
+        <item name="android:textColor">#73FFFFFF</item>
+        <item name="android:textSize">10sp</item>
+    </style>
+
+    <style name="HudButton">
+        <item name="android:layout_height">52dp</item>
+        <item name="android:gravity">center</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.15</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
     <style name="Label">
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>

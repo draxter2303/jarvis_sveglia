@@ -28,6 +28,7 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
 
     private val io = Executors.newSingleThreadExecutor()
+    private var syncingUi = false
 
     private lateinit var enabledSwitch: MaterialSwitch
     private lateinit var keywordInput: EditText
@@ -86,13 +87,25 @@ class MainActivity : AppCompatActivity() {
             isChecked = Prefs.reminderPopup(this@MainActivity)
             setOnCheckedChangeListener { _, checked -> Prefs.setReminderPopup(this@MainActivity, checked) }
         }
+        findViewById<MaterialSwitch>(R.id.switchVoice).apply {
+            isChecked = Prefs.reminderVoice(this@MainActivity)
+            setOnCheckedChangeListener { _, checked -> Prefs.setReminderVoice(this@MainActivity, checked) }
+        }
+        findViewById<MaterialSwitch>(R.id.switchOverlay).setOnCheckedChangeListener { _, checked ->
+            if (syncingUi) return@setOnCheckedChangeListener
+            Prefs.setReminderOverlay(this, checked)
+            if (checked && !Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "Attiva \"Jarvis Sveglia\" nell'elenco e torna indietro", Toast.LENGTH_LONG).show()
+                startSafe(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
+            }
+        }
         remindersSwitch.setOnCheckedChangeListener { _, checked ->
             Prefs.setRemindersEnabled(this, checked)
             refresh(sync = true)
         }
         findViewById<Button>(R.id.btnTestReminder).setOnClickListener {
             AlarmScheduler.testReminder(this, 10)
-            Toast.makeText(this, "Il promemoria di prova arriva tra 10 secondi", Toast.LENGTH_LONG).show()
+            Toast.makeText(this, "Il promemoria di prova arriva tra 10 secondi: puoi anche bloccare il telefono", Toast.LENGTH_LONG).show()
         }
         enableCalendarsBtn = findViewById(R.id.btnEnableCalendars)
         enableCalendarsBtn.setOnClickListener {
@@ -150,6 +163,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun refresh(sync: Boolean) {
         updatePermissionBox()
+        syncingUi = true
+        findViewById<MaterialSwitch>(R.id.switchOverlay).isChecked =
+            Prefs.reminderOverlay(this) && Settings.canDrawOverlays(this)
+        syncingUi = false
         io.execute {
             val items = if (sync) AlarmScheduler.sync(this, "app aperta") else Prefs.scheduled(this)
             val diag = CalendarRepo.diagnose(this)

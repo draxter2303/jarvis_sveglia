@@ -23,6 +23,15 @@ data class CalendarInfo(
     val isGoogle get() = accountType == "com.google"
 }
 
+data class DayEvent(
+    val eventId: Long,
+    val begin: Long,
+    val end: Long,
+    val title: String,
+    val location: String,
+    val calendarName: String
+)
+
 /**
  * Legge il calendario del telefono (che Android tiene sincronizzato con Google Calendar).
  * Usa la tabella Instances, così anche gli eventi ricorrenti vengono espansi uno per uno.
@@ -100,6 +109,54 @@ object CalendarRepo {
             Log.e(TAG, "Lettura calendario fallita", e)
         }
         return out
+    }
+
+    /** Tutti gli eventi con orario della giornata che contiene [dayOf] (per la linea del tempo). */
+    fun dayEvents(ctx: Context, dayOf: Long): List<DayEvent> {
+        if (!hasPermission(ctx)) return emptyList()
+        val cal = java.util.Calendar.getInstance().apply {
+            timeInMillis = dayOf
+            set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0)
+            set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }
+        val start = cal.timeInMillis
+        val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().also {
+            ContentUris.appendId(it, start)
+            ContentUris.appendId(it, start + 24L * 60 * 60 * 1000)
+        }.build()
+        val out = mutableListOf<DayEvent>()
+        try {
+            ctx.contentResolver.query(
+                uri,
+                arrayOf(
+                    CalendarContract.Instances.EVENT_ID,
+                    CalendarContract.Instances.BEGIN,
+                    CalendarContract.Instances.END,
+                    CalendarContract.Instances.TITLE,
+                    CalendarContract.Instances.EVENT_LOCATION,
+                    CalendarContract.Instances.CALENDAR_DISPLAY_NAME,
+                    CalendarContract.Instances.ALL_DAY,
+                    CalendarContract.Instances.STATUS
+                ),
+                null, null, "${CalendarContract.Instances.BEGIN} ASC"
+            )?.use { c ->
+                while (c.moveToNext()) {
+                    if (c.getInt(6) == 1) continue
+                    if (!c.isNull(7) && c.getInt(7) == CalendarContract.Instances.STATUS_CANCELED) continue
+                    out += DayEvent(
+                        eventId = c.getLong(0),
+                        begin = c.getLong(1),
+                        end = if (c.isNull(2)) c.getLong(1) else c.getLong(2),
+                        title = c.getString(3) ?: "",
+                        location = c.getString(4) ?: "",
+                        calendarName = c.getString(5) ?: ""
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            Log.e(TAG, "Lettura giornata fallita", e)
+        }
+        return out.distinctBy { "${it.begin / 60_000L}|${it.title}" }
     }
 
     fun calendars(ctx: Context): List<CalendarInfo> {

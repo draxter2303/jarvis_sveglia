@@ -13,14 +13,14 @@ import java.util.Date
 import java.util.Locale
 
 /** Tipo di attività, ricavato dal titolo: decide colore, icona ed etichetta del popup. */
-enum class ReminderKind(val label: String, val emoji: String, val color: Int, val words: List<String>) {
-    FOOD("Pasto", "🍽️", 0xFF4ADE80.toInt(), listOf("colazione", "pranzo", "cena", "merenda", "spuntino")),
-    TRAINING("Allenamento", "🏋️", 0xFFFB923C.toInt(), listOf("allenamento", "palestra", "corsa", "planche", "front lever", "pull-up", "calisthenics")),
-    STUDY("Studio", "📚", 0xFF60A5FA.toInt(), listOf("studio", "ripasso", "quiz", "simulazione", "interroga", "lezione", "esame", "revisione")),
-    BREAK("Pausa", "☕", 0xFFA78BFA.toInt(), listOf("pausa", "doccia", "recupero", "riposo")),
-    TRAVEL("Viaggio", "🚆", 0xFF22D3EE.toInt(), listOf("treno", "train", "volo", "bus", "viaggio")),
-    ROUTINE("Routine", "🗓️", 0xFFC8F542.toInt(), listOf("preparazione", "routine")),
-    OTHER("Evento", "📌", 0xFFC8F542.toInt(), emptyList());
+enum class ReminderKind(val label: String, val glyph: String, val color: Int, val words: List<String>) {
+    FOOD("Pasto", "◆", 0xFF4ADE80.toInt(), listOf("colazione", "pranzo", "cena", "merenda", "spuntino")),
+    TRAINING("Allenamento", "▲", 0xFFFF8A3D.toInt(), listOf("allenamento", "palestra", "corsa", "planche", "front lever", "pull-up", "calisthenics")),
+    STUDY("Studio", "■", 0xFF4DA3FF.toInt(), listOf("studio", "ripasso", "quiz", "simulazione", "interroga", "lezione", "esame", "revisione")),
+    BREAK("Pausa", "●", 0xFFB18CFF.toInt(), listOf("pausa", "doccia", "recupero", "riposo")),
+    TRAVEL("Viaggio", "➤", 0xFF22D3EE.toInt(), listOf("treno", "train", "volo", "bus", "viaggio")),
+    ROUTINE("Routine", "◇", 0xFFC8F542.toInt(), listOf("preparazione", "routine", "sveglia")),
+    OTHER("Evento", "◈", 0xFF22D3EE.toInt(), emptyList());
 
     companion object {
         fun of(title: String): ReminderKind {
@@ -143,12 +143,13 @@ object Reminders {
             bullets.take(10).forEach { big.append("\n•  ").append(it) }
             if (bullets.size > 10) big.append("\n…")
         }
-        if (next != null) big.append("\n\nDopo: ${f.format(Date(next.begin))}  ${AlarmService.cleanTitle(next.title)}")
+        if (next != null) big.append("\n\n›  DOPO  ${f.format(Date(next.begin))}  ${AlarmService.cleanTitle(next.title)}")
 
         val builder = NotificationCompat.Builder(ctx, App.CHANNEL_REMINDER)
             .setSmallIcon(R.drawable.ic_event)
             .setColor(kind.color)
-            .setContentTitle("${kind.emoji}  ${r.cleanTitle}")
+            .setContentTitle("${kind.glyph}  ${r.cleanTitle}")
+            .setLargeIcon(hudIcon(ctx, r))
             .setContentText(if (now >= r.begin - 60_000) "Inizia ora  ·  $headline" else headline)
             .setStyle(NotificationCompat.BigTextStyle().bigText(big).setSummaryText(kind.label))
             .setSubText(kind.label)
@@ -159,9 +160,9 @@ object Reminders {
             .setShowWhen(true)
             .setContentIntent(popup)
             .setAutoCancel(true)
-            .addAction(0, "✓ Ok", actionPi(ctx, r, ACTION_DONE, 0x2000))
-            .addAction(0, "⏰ Tra $SNOOZE_MINUTES min", actionPi(ctx, r, ACTION_SNOOZE, 0x3000))
-            .addAction(0, "📅 Calendario", openCal)
+            .addAction(0, "OK", actionPi(ctx, r, ACTION_DONE, 0x2000))
+            .addAction(0, "+$SNOOZE_MINUTES MIN", actionPi(ctx, r, ACTION_SNOOZE, 0x3000))
+            .addAction(0, "CALENDARIO", openCal)
 
         // Col telefono bloccato apre il popup a tutto schermo (sbloccato resta un banner).
         if (Prefs.reminderPopup(ctx)) builder.setFullScreenIntent(popup, true)
@@ -172,6 +173,52 @@ object Reminders {
             NotificationManagerCompat.from(ctx).notify(r.code, builder.build())
         } catch (_: SecurityException) {
         }
+
+        // Con il permesso "sopra le altre app" il popup HUD si apre anche mentre usi il telefono.
+        if (Prefs.reminderOverlay(ctx) && android.provider.Settings.canDrawOverlays(ctx)) {
+            try {
+                ctx.startActivity(popupIntent(ctx, r))
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    /** Icona grande della notifica: anello HUD con il simbolo del tipo di attività. */
+    private fun hudIcon(ctx: Context, r: Reminder): android.graphics.Bitmap {
+        val size = (64 * ctx.resources.displayMetrics.density).toInt().coerceAtLeast(96)
+        val bmp = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+        val c = android.graphics.Canvas(bmp)
+        val color = r.kind.color
+        val p = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        val cx = size / 2f
+        p.color = 0xFF05080B.toInt()
+        c.drawCircle(cx, cx, cx, p)
+        p.style = android.graphics.Paint.Style.STROKE
+        // Tacche.
+        for (i in 0 until 24) {
+            val a = Math.toRadians(i * 15.0 - 90)
+            p.strokeWidth = size * 0.012f
+            p.color = withAlpha(color, if (i % 6 == 0) 230 else 90)
+            val r1 = cx * 0.86f
+            val r2 = cx * if (i % 6 == 0) 0.97f else 0.92f
+            c.drawLine(
+                cx + (r1 * Math.cos(a)).toFloat(), cx + (r1 * Math.sin(a)).toFloat(),
+                cx + (r2 * Math.cos(a)).toFloat(), cx + (r2 * Math.sin(a)).toFloat(), p
+            )
+        }
+        p.strokeWidth = size * 0.04f
+        p.color = withAlpha(color, 60)
+        val o = android.graphics.RectF(cx * 0.28f, cx * 0.28f, size - cx * 0.28f, size - cx * 0.28f)
+        c.drawOval(o, p)
+        p.color = color
+        p.strokeCap = android.graphics.Paint.Cap.ROUND
+        c.drawArc(o, -90f, 270f, false, p)
+        p.style = android.graphics.Paint.Style.FILL
+        p.textAlign = android.graphics.Paint.Align.CENTER
+        p.textSize = size * 0.30f
+        p.typeface = android.graphics.Typeface.DEFAULT_BOLD
+        c.drawText(r.kind.glyph, cx, cx + p.textSize * 0.36f, p)
+        return bmp
     }
 
     fun dismiss(ctx: Context, r: Reminder) {

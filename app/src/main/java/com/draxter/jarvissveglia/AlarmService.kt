@@ -174,10 +174,6 @@ class AlarmService : Service() {
             this, 1, alarmActivityIntent(this),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val stop = PendingIntent.getService(
-            this, 2, Intent(this, AlarmService::class.java).setAction(ACTION_STOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
         val snooze = PendingIntent.getService(
             this, 3, Intent(this, AlarmService::class.java).setAction(ACTION_SNOOZE),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
@@ -185,7 +181,7 @@ class AlarmService : Service() {
         return NotificationCompat.Builder(this, App.CHANNEL_ALARM)
             .setSmallIcon(R.drawable.ic_alarm)
             .setContentTitle(title)
-            .setContentText(desc.ifBlank { "È ora di alzarsi" })
+            .setContentText("Apri la sveglia e tieni premuto per spegnerla")
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -193,8 +189,9 @@ class AlarmService : Service() {
             .setAutoCancel(false)
             .setFullScreenIntent(fullScreen, true)
             .setContentIntent(fullScreen)
-            .addAction(0, "Posticipa ${Prefs.snoozeMinutes(this)} min", snooze)
-            .addAction(0, "Stop", stop)
+            // Niente "Stop" nella notifica: per spegnere bisogna aprire la sveglia e tenere premuto.
+            .addAction(0, "+${Prefs.snoozeMinutes(this)} MIN", snooze)
+            .addAction(0, "APRI", fullScreen)
             .build()
     }
 

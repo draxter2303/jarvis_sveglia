@@ -277,3 +277,138 @@ class HudTimelineView @JvmOverloads constructor(
         setLayerType(LAYER_TYPE_SOFTWARE, null)
     }
 }
+
+/**
+ * Tasto "tieni premuto": si riempie mentre lo tieni, e scatta solo a riempimento completo.
+ * Se lo lasci prima, si svuota.
+ */
+class HudHoldButton @JvmOverloads constructor(
+    ctx: Context, attrs: AttributeSet? = null
+) : View(ctx, attrs) {
+
+    var color: Int = 0xFFC8F542.toInt()
+        set(v) { field = v; invalidate() }
+    var label = "TIENI PREMUTO PER SPEGNERE"
+        set(v) { field = v; invalidate() }
+    var holdingLabel = "CONTINUA A TENERE…"
+    var holdMs = 2500L
+    var onComplete: (() -> Unit)? = null
+
+    private var progress = 0f
+    private var animator: ValueAnimator? = null
+    private var done = false
+    private var holding = false
+
+    private val border = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = HudFonts.mono; textAlign = Paint.Align.CENTER; letterSpacing = 0.15f
+    }
+    private val rect = RectF()
+
+    init {
+        isClickable = true
+        isFocusable = true
+        contentDescription = "Tieni premuto per spegnere la sveglia"
+    }
+
+    fun reset() {
+        done = false
+        animateTo(0f, 250)
+    }
+
+    private fun animateTo(target: Float, ms: Long) {
+        animator?.cancel()
+        animator = ValueAnimator.ofFloat(progress, target).apply {
+            duration = ms
+            interpolator = if (target > progress) android.view.animation.LinearInterpolator() else DecelerateInterpolator()
+            addUpdateListener {
+                progress = it.animatedValue as Float
+                // Piccole vibrazioni a ogni quarto.
+                val q = (progress * 4).toInt()
+                if (holding && q != lastQuarter) {
+                    lastQuarter = q
+                    performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                }
+                if (progress >= 1f && !done && holding) {
+                    done = true
+                    performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+                    onComplete?.invoke()
+                }
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    private var lastQuarter = 0
+
+    override fun onTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (done) return true
+        when (event.actionMasked) {
+            android.view.MotionEvent.ACTION_DOWN -> {
+                holding = true
+                lastQuarter = 0
+                parent?.requestDisallowInterceptTouchEvent(true)
+                animateTo(1f, ((1f - progress) * holdMs).toLong().coerceAtLeast(1))
+                invalidate()
+                return true
+            }
+            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                holding = false
+                if (!done) animateTo(0f, 350)
+                invalidate()
+                return true
+            }
+        }
+        return true
+    }
+
+    /** Per i servizi di accessibilità un'attivazione vale come pressione completa. */
+    override fun performClick(): Boolean {
+        super.performClick()
+        if (!done) {
+            done = true
+            progress = 1f
+            invalidate()
+            onComplete?.invoke()
+        }
+        return true
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        val sw = dp(1.5f)
+        rect.set(sw, sw, width - sw, height - sw)
+        val radius = dp(3f)
+
+        fill.color = withAlpha(color, 26)
+        canvas.drawRoundRect(rect, radius, radius, fill)
+        if (progress > 0f) {
+            fill.color = withAlpha(color, if (done) 255 else 200)
+            canvas.save()
+            canvas.clipRect(rect.left, rect.top, rect.left + rect.width() * progress, rect.bottom)
+            canvas.drawRoundRect(rect, radius, radius, fill)
+            canvas.restore()
+        }
+        border.strokeWidth = sw
+        border.color = withAlpha(color, 220)
+        canvas.drawRoundRect(rect, radius, radius, border)
+
+        // Tacche di avanzamento in basso.
+        val ticks = 20
+        for (i in 1 until ticks) {
+            val x = rect.left + rect.width() * i / ticks
+            fill.color = if (i / ticks.toFloat() <= progress) 0x6605080B else withAlpha(color, 70)
+            canvas.drawRect(x - dp(0.5f), rect.bottom - dp(6f), x + dp(0.5f), rect.bottom - dp(2f), fill)
+        }
+
+        text.textSize = sp(13f)
+        text.color = if (progress > 0.5f) 0xFF05080B.toInt() else color
+        val t = when {
+            done -> "SVEGLIA SPENTA"
+            holding -> "$holdingLabel ${(progress * 100).toInt()}%"
+            else -> label
+        }
+        canvas.drawText(t, width / 2f, height / 2f + text.textSize * 0.35f, text)
+    }
+}

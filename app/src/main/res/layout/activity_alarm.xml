@@ -1,64 +1,180 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<com.draxter.jarvissveglia.HudFrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/hud"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg"
-    android:gravity="center"
-    android:orientation="vertical"
-    android:padding="28dp">
+    android:background="#FF030507">
 
-    <ImageView
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:contentDescription="Sveglia"
-        android:src="@drawable/ic_alarm"
-        android:tint="@color/accent" />
-
-    <TextView
-        android:id="@+id/alarmTime"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:textColor="@color/text"
-        android:textSize="84sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/alarmTitle"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:gravity="center"
-        android:textColor="@color/accent"
-        android:textSize="24sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/alarmDesc"
+    <LinearLayout
+        android:id="@+id/hudContent"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:gravity="center"
-        android:maxLines="6"
-        android:textColor="@color/muted"
-        android:textSize="15sp" />
+        android:layout_height="match_parent"
+        android:fitsSystemWindows="true"
+        android:orientation="vertical"
+        android:paddingHorizontal="26dp"
+        android:paddingTop="30dp"
+        android:paddingBottom="22dp">
 
-    <Space
-        android:layout_width="1dp"
-        android:layout_height="56dp" />
+        <!-- Barra superiore -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
 
-    <Button
-        android:id="@+id/btnStop"
-        style="@style/Widget.Material3.Button"
-        android:layout_width="match_parent"
-        android:layout_height="72dp"
-        android:text="Stop"
-        android:textSize="22sp" />
+            <TextView
+                android:id="@+id/alarmBrand"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.2"
+                android:text="◢ JARVIS // SVEGLIA"
+                android:textColor="#8CFFFFFF"
+                android:textSize="11sp" />
 
-    <Button
-        android:id="@+id/btnSnooze"
-        style="@style/Widget.Material3.Button.OutlinedButton"
-        android:layout_width="match_parent"
-        android:layout_height="64dp"
-        android:layout_marginTop="12dp"
-        android:textSize="18sp" />
-</LinearLayout>
+            <View
+                android:id="@+id/alarmPulse"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginEnd="8dp" />
+
+            <TextView
+                android:id="@+id/alarmState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:letterSpacing="0.15"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <ScrollView
+            android:id="@+id/alarmScroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_marginTop="8dp"
+            android:layout_weight="1"
+            android:fadingEdgeLength="24dp"
+            android:requiresFadingEdge="vertical"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Ora grande -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="bottom"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/alarmTime"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-thin"
+                        android:includeFontPadding="false"
+                        android:textColor="#FFFFFF"
+                        android:textSize="96sp" />
+
+                    <TextView
+                        android:id="@+id/alarmSeconds"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_marginBottom="16dp"
+                        android:fontFamily="monospace"
+                        android:textSize="18sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/alarmDate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.2"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/alarmGreeting"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:fontFamily="sans-serif-light"
+                    android:textColor="#FFFFFF"
+                    android:textSize="26sp" />
+
+                <TextView
+                    android:id="@+id/alarmSummary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="#99FFFFFF"
+                    android:textSize="12sp" />
+
+                <!-- Numeri della giornata -->
+                <LinearLayout
+                    android:id="@+id/alarmStats"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="18dp"
+                    android:orientation="horizontal" />
+
+                <!-- Linea del tempo -->
+                <TextView
+                    android:id="@+id/alarmDayLabel"
+                    style="@style/HudSection"
+                    android:text="// OGGI" />
+
+                <com.draxter.jarvissveglia.HudTimelineView
+                    android:id="@+id/alarmTimeline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp" />
+
+                <!-- Programma -->
+                <TextView
+                    android:id="@+id/alarmPlanLabel"
+                    style="@style/HudSection"
+                    android:text="// PROGRAMMA" />
+
+                <LinearLayout
+                    android:id="@+id/alarmPlan"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+
+                <TextView
+                    android:id="@+id/alarmEmpty"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:fontFamily="monospace"
+                    android:text="NESSUN EVENTO IN CALENDARIO OGGI"
+                    android:textColor="#66FFFFFF"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </ScrollView>
+
+        <!-- Tasti -->
+        <TextView
+            android:id="@+id/btnSnooze"
+            style="@style/HudButton"
+            android:layout_width="match_parent"
+            android:layout_marginTop="14dp" />
+
+        <com.draxter.jarvissveglia.HudHoldButton
+            android:id="@+id/btnHoldStop"
+            android:layout_width="match_parent"
+            android:layout_height="64dp"
+            android:layout_marginTop="10dp" />
+    </LinearLayout>
+</com.draxter.jarvissveglia.HudFrameLayout>

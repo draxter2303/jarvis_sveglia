@@ -46,6 +46,25 @@ class MainActivity : AppCompatActivity() {
     private lateinit var reminderOffsetInput: EditText
     private lateinit var enableCalendarsBtn: Button
 
+    private val askLocation = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* il meteo userà la posizione dalla prossima volta */ }
+
+    private fun showVoiceStatus() {
+        val st = JarvisVoice.status
+        findViewById<TextView>(R.id.voiceStatus).text = when (st) {
+            "ok" -> "Voce di Jarvis: pronta"
+            "voce italiana non installata" ->
+                "⚠ Voce italiana non installata. Impostazioni > Sistema > Lingua > Sintesi vocale: scegli \"Servizi vocali di Google\" e scarica l'italiano."
+            "nessun motore di sintesi vocale sul telefono" ->
+                "⚠ Nessun motore di sintesi vocale. Installa \"Servizi di sintesi vocale di Google\" dal Play Store."
+            else -> "Voce di Jarvis: $st"
+        }
+        if (st != "ok" && st != "non ancora usata") {
+            Toast.makeText(this, findViewById<TextView>(R.id.voiceStatus).text, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private val askWriteCalendar = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -99,6 +118,30 @@ class MainActivity : AppCompatActivity() {
                 startSafe(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
             }
         }
+        findViewById<MaterialSwitch>(R.id.switchBriefing).apply {
+            isChecked = Prefs.briefingVoice(this@MainActivity)
+            setOnCheckedChangeListener { _, checked -> Prefs.setBriefingVoice(this@MainActivity, checked) }
+        }
+        findViewById<EditText>(R.id.inputCity).setText(Prefs.weatherCity(this))
+        findViewById<Button>(R.id.btnTestBriefing).setOnClickListener {
+            Prefs.setWeatherCity(this, findViewById<EditText>(R.id.inputCity).text.toString())
+            if (Prefs.weatherCity(this).isBlank() && !WeatherRepo.hasLocationPermission(this)) {
+                askLocation.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+            }
+            Toast.makeText(this, "Preparo il briefing…", Toast.LENGTH_SHORT).show()
+            io.execute {
+                val events = Briefing.todayEvents(this)
+                val w = WeatherRepo.fetch(this) ?: WeatherRepo.cached(this, 12 * 60 * 60 * 1000L)
+                val text = Briefing.build(events, w)
+                runOnUiThread {
+                    JarvisVoice.speak(this, text, alarmVolume = true)
+                    if (w == null) Toast.makeText(
+                        this, "Meteo non disponibile: concedi la posizione o scrivi una città", Toast.LENGTH_LONG
+                    ).show()
+                    nextAlarm.postDelayed({ showVoiceStatus() }, 2500)
+                }
+            }
+        }
         remindersSwitch.setOnCheckedChangeListener { _, checked ->
             Prefs.setRemindersEnabled(this, checked)
             refresh(sync = true)
@@ -127,6 +170,7 @@ class MainActivity : AppCompatActivity() {
             Prefs.setSnoozeMinutes(this, snoozeInput.text.toString().toIntOrNull() ?: 5)
             Prefs.setOffsetMinutes(this, offsetInput.text.toString().toIntOrNull() ?: 0)
             Prefs.setReminderOffsetMinutes(this, reminderOffsetInput.text.toString().toIntOrNull() ?: 0)
+            Prefs.setWeatherCity(this, findViewById<EditText>(R.id.inputCity).text.toString())
             reminderOffsetInput.setText(Prefs.reminderOffsetMinutes(this).toString())
             keywordInput.setText(Prefs.keyword(this))
             snoozeInput.setText(Prefs.snoozeMinutes(this).toString())
@@ -158,6 +202,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        showVoiceStatus()
         refresh(sync = true)
     }
 
@@ -305,7 +350,7 @@ class MainActivity : AppCompatActivity() {
     private fun fixNextPermission() {
         when (missingPermissions().firstOrNull()) {
             Missing.CALENDAR, Missing.NOTIFICATIONS -> {
-                val perms = mutableListOf(Manifest.permission.READ_CALENDAR)
+                val perms = mutableListOf(Manifest.permission.READ_CALENDAR, Manifest.permission.ACCESS_COARSE_LOCATION)
                 if (Build.VERSION.SDK_INT >= 33) perms += Manifest.permission.POST_NOTIFICATIONS
                 askPermissions.launch(perms.toTypedArray())
             }

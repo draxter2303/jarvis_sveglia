@@ -3,13 +3,10 @@ package com.draxter.jarvissveglia
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioAttributes
-import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.tts.TextToSpeech
 import android.util.TypedValue
 import android.view.View
 import android.view.WindowManager
@@ -34,7 +31,9 @@ class AlarmActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var stoppedHere = false
     private var events: List<DayEvent> = emptyList()
-    private var tts: TextToSpeech? = null
+    private var weather: WeatherInfo? = null
+    private var weatherDone = false
+    private var briefingPending = false
     private var pulse: ObjectAnimator? = null
 
     private val accent = 0xFFC8F542.toInt()
@@ -139,30 +138,85 @@ class AlarmActivity : AppCompatActivity() {
             text = "IN SUONERIA"
             setTextColor(accent)
         }
-        findViewById<TextView>(R.id.alarmGreeting).text = greeting()
-    }
-
-    private fun greeting(): String {
-        val h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
-        return when (h) {
-            in 4..11 -> "Buongiorno."
-            in 12..17 -> "Buon pomeriggio."
-            else -> "Buonasera."
-        }
+        findViewById<TextView>(R.id.alarmGreeting).text = Briefing.greeting()
     }
 
     // --------------------------------------------------------------- giornata
 
     private fun loadDay() {
         io.execute {
-            val list = CalendarRepo.dayEvents(this, System.currentTimeMillis())
-                .filter { !CalendarRepo.isAlarmTitle(this, it.title) }
+            val list = Briefing.todayEvents(this)
             runOnUiThread {
                 if (isFinishing || isDestroyed) return@runOnUiThread
                 events = list
                 renderDay()
             }
+            // Meteo (di solito già scaricato quando è partita la sveglia).
+            val w = WeatherRepo.getOrFetch(this)
+            runOnUiThread {
+                if (isFinishing || isDestroyed) return@runOnUiThread
+                weather = w
+                weatherDone = true
+                renderWeather()
+                if (briefingPending) speakBriefing()
+            }
         }
+    }
+
+    private fun renderWeather() {
+        val wbox = findViewById<LinearLayout>(R.id.alarmWeather)
+        val label = findViewById<View>(R.id.alarmWeatherLabel)
+        val w = weather
+        wbox.removeAllViews()
+        if (w == null) {
+            label.visibility = View.GONE
+            wbox.visibility = View.GONE
+            return
+        }
+        label.visibility = View.VISIBLE
+        wbox.visibility = View.VISIBLE
+        val c = 0xFF22D3EE.toInt()
+        wbox.background = box(withAlpha(c, 14), withAlpha(c, 110))
+
+        wbox.addView(TextView(this).apply {
+            text = "${w.glyph} ${kotlin.math.round(w.temp).toInt()}°"
+            typeface = HudFonts.thin
+            setTextColor(0xFFFFFFFF.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 44f)
+            includeFontPadding = false
+        })
+        val col = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(16f).toInt(), 0, 0, 0)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        col.addView(TextView(this).apply {
+            text = w.description.replaceFirstChar { it.uppercase() } + if (w.place.isNotBlank()) "  ·  ${w.place}" else ""
+            typeface = HudFonts.light
+            setTextColor(c)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
+        })
+        val rain = if (w.rainProb >= 0) "   ☂ ${w.rainProb}%" else ""
+        col.addView(TextView(this).apply {
+            text = "MAX ${kotlin.math.round(w.max).toInt()}°   MIN ${kotlin.math.round(w.min).toInt()}°$rain\n" +
+                "PERCEPITA ${kotlin.math.round(w.feels).toInt()}°   VENTO ${kotlin.math.round(w.wind).toInt()} KM/H"
+            typeface = HudFonts.mono
+            setTextColor(0xB3FFFFFF.toInt())
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+            setLineSpacing(dp(3f), 1f)
+        })
+        wbox.addView(col)
+        wbox.alpha = 0f
+        wbox.animate().alpha(1f).setDuration(500).start()
+    }
+
+    /** Briefing vocale: aspetta il meteo (al massimo qualche secondo), poi parla. */
+    private fun speakBriefing() {
+        briefingPending = false
+        if (!Prefs.briefingVoice(this)) return
+        val text = Briefing.build(events, weather)
+        findViewById<TextView>(R.id.alarmSummary).text = "›  $text"
+        JarvisVoice.speak(this, text, alarmVolume = true)
     }
 
     private fun renderDay() {
@@ -309,80 +363,21 @@ class AlarmActivity : AppCompatActivity() {
             .withEndAction { findViewById<View>(R.id.btnHoldStop).visibility = View.GONE }.start()
         findViewById<HudFrameLayout>(R.id.hud).playScan()
 
-        speakBriefing()
+        if (weatherDone) {
+            handler.postDelayed({ speakBriefing() }, 700)
+        } else {
+            briefingPending = true
+            // Se il meteo tarda troppo, parla comunque.
+            handler.postDelayed({ if (briefingPending) speakBriefing() }, 7000)
+        }
         // Il briefing si chiude da solo dopo 2 minuti.
         handler.postDelayed({ finish() }, 120_000)
-    }
-
-    private fun speakBriefing() {
-        if (!Prefs.reminderVoice(this)) return
-        val am = getSystemService(AudioManager::class.java)
-        if (am.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
-        val text = briefingText()
-        tts = TextToSpeech(applicationContext) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                tts?.language = Locale.ITALIAN
-                tts?.setSpeechRate(1.0f)
-                tts?.setPitch(0.92f)
-                tts?.setAudioAttributes(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANT)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                        .build()
-                )
-                handler.postDelayed({ tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "jarvis-briefing") }, 600)
-            }
-        }
-    }
-
-    private fun briefingText(): String {
-        val now = System.currentTimeMillis()
-        val sb = StringBuilder("${greeting()} Sono le ${spokenTime(now)}. ")
-        if (events.isEmpty()) {
-            sb.append("Oggi il calendario è libero.")
-            return sb.toString()
-        }
-        val upcoming = events.filter { it.end > now }
-        sb.append("Oggi hai ${events.size} attività. ")
-        upcoming.firstOrNull()?.let {
-            sb.append("Si comincia con ${spoken(it.title)}, alle ${spokenTime(it.begin)}. ")
-        }
-        events.firstOrNull { ReminderKind.of(it.title) == ReminderKind.TRAINING && it.end > now }?.let {
-            sb.append("Allenamento: ${spoken(it.title).replace("Allenamento", "").trim(',', ' ')}, alle ${spokenTime(it.begin)}. ")
-        }
-        val studyMin = events.filter { ReminderKind.of(it.title) == ReminderKind.STUDY }
-            .sumOf { (it.end - it.begin) / 60_000L }
-        if (studyMin > 0) sb.append("Studio previsto: ${spokenHours(studyMin)}. ")
-        sb.append("La giornata finisce alle ${spokenTime(events.maxOf { it.end })}.")
-        return sb.toString()
-    }
-
-    private fun spoken(title: String) = AlarmService.cleanTitle(title).replace("–", ",").replace(" - ", ", ")
-
-    private fun spokenTime(t: Long): String {
-        val c = Calendar.getInstance().apply { timeInMillis = t }
-        val h = c.get(Calendar.HOUR_OF_DAY)
-        val m = c.get(Calendar.MINUTE)
-        return if (m == 0) "$h" else "$h e $m"
-    }
-
-    private fun spokenHours(mins: Long): String {
-        val h = mins / 60
-        val m = mins % 60
-        val hs = if (h == 1L) "un'ora" else "$h ore"
-        return when {
-            h == 0L -> "$m minuti"
-            m == 0L -> hs
-            else -> "$hs e $m minuti"
-        }
     }
 
     override fun onDestroy() {
         AlarmState.removeListener(onStateChange)
         pulse?.cancel()
         handler.removeCallbacksAndMessages(null)
-        tts?.stop()
-        tts?.shutdown()
         io.shutdown()
         super.onDestroy()
     }

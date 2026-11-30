@@ -366,6 +366,52 @@
                 style="@style/Field"
                 android:inputType="number" />
 
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Briefing vocale dopo la sveglia (saluto, meteo, giornata)"
+                    android:textColor="@color/text"
+                    android:textSize="15sp" />
+
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/switchBriefing"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+
+            <TextView
+                style="@style/Label"
+                android:layout_marginTop="12dp"
+                android:text="Città per il meteo (vuoto = posizione del telefono)" />
+
+            <EditText
+                android:id="@+id/inputCity"
+                style="@style/Field"
+                android:hint="es. Milano"
+                android:textColorHint="#55FFFFFF"
+                android:inputType="textCapWords" />
+
+            <TextView
+                android:id="@+id/voiceStatus"
+                style="@style/Label"
+                android:layout_marginTop="10dp" />
+
+            <Button
+                android:id="@+id/btnTestBriefing"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Ascolta il briefing adesso" />
+
             <Button
                 android:id="@+id/btnSave"
                 style="@style/Widget.Material3.Button"

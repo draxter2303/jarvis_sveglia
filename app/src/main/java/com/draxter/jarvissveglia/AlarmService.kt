@@ -83,6 +83,7 @@ class AlarmService : Service() {
         stopSound()
         startSound()
         startVibration()
+        WeatherRepo.prefetch(this) // meteo pronto per il briefing
         handler.removeCallbacks(timeout)
         handler.postDelayed(timeout, 10 * 60 * 1000L)
 

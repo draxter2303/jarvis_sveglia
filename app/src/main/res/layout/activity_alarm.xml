@@ -119,6 +119,22 @@
                     android:textColor="#99FFFFFF"
                     android:textSize="12sp" />
 
+                <!-- Meteo -->
+                <TextView
+                    android:id="@+id/alarmWeatherLabel"
+                    style="@style/HudSection"
+                    android:text="// METEO"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/alarmWeather"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp"
+                    android:visibility="gone" />
+
                 <!-- Numeri della giornata -->
                 <LinearLayout
                     android:id="@+id/alarmStats"

@@ -4,13 +4,11 @@ import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Intent
 import android.graphics.drawable.GradientDrawable
-import android.media.AudioAttributes
 import android.media.AudioManager
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
-import android.speech.tts.TextToSpeech
 import android.util.TypedValue
 import android.view.MotionEvent
 import android.view.View
@@ -31,9 +29,6 @@ class ReminderActivity : AppCompatActivity() {
     private var reminder: Reminder? = null
     private val handler = Handler(Looper.getMainLooper())
     private val io = Executors.newSingleThreadExecutor()
-    private var tts: TextToSpeech? = null
-    private var ttsReady = false
-    private var pendingSpeech: String? = null
     private var autoClose: ObjectAnimator? = null
 
     private val clockFmt = SimpleDateFormat("HH:mm:ss", Locale.ITALY)
@@ -406,32 +401,8 @@ class ReminderActivity : AppCompatActivity() {
         synchronized(spoken) {
             if (!spoken.add(r.code to r.begin)) return
         }
-        pendingSpeech = text
-        if (tts == null) {
-            tts = TextToSpeech(applicationContext) { status ->
-                if (status == TextToSpeech.SUCCESS) {
-                    tts?.language = Locale.ITALIAN
-                    tts?.setSpeechRate(1.02f)
-                    tts?.setPitch(0.92f)
-                    tts?.setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build()
-                    )
-                    ttsReady = true
-                    handler.post { flushSpeech() }
-                }
-            }
-        } else flushSpeech()
-    }
-
-    private fun flushSpeech() {
-        val t = pendingSpeech ?: return
-        if (!ttsReady) return
-        pendingSpeech = null
         // Lascia finire il suono della notifica prima di parlare.
-        handler.postDelayed({ tts?.speak(t, TextToSpeech.QUEUE_FLUSH, null, "jarvis-reminder") }, 1200)
+        handler.postDelayed({ JarvisVoice.speak(this, text, alarmVolume = false) }, 1200)
     }
 
     // ------------------------------------------------------------ formattazione
@@ -475,8 +446,6 @@ class ReminderActivity : AppCompatActivity() {
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
         autoClose?.cancel()
-        tts?.stop()
-        tts?.shutdown()
         io.shutdown()
         super.onDestroy()
     }

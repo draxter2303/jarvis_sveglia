@@ -96,6 +96,14 @@ object Prefs {
     fun reminderOverlay(ctx: Context) = sp(ctx).getBoolean("rem_overlay", true)
     fun setReminderOverlay(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("rem_overlay", v).apply()
 
+    /** Briefing vocale (saluto, meteo, giornata) dopo aver spento la sveglia. */
+    fun briefingVoice(ctx: Context) = sp(ctx).getBoolean("briefing_voice", true)
+    fun setBriefingVoice(ctx: Context, v: Boolean) = sp(ctx).edit().putBoolean("briefing_voice", v).apply()
+
+    /** Città per il meteo; vuota = posizione del telefono. */
+    fun weatherCity(ctx: Context) = sp(ctx).getString("weather_city", "") ?: ""
+    fun setWeatherCity(ctx: Context, v: String) = sp(ctx).edit().putString("weather_city", v.trim()).apply()
+
     /** I promemoria si programmano solo per i prossimi giorni (si riaggiornano di continuo). */
     const val REMINDER_DAYS = 2
 

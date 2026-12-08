@@ -192,6 +192,37 @@ object CalendarRepo {
         return out
     }
 
+    /** Problemi di sincronizzazione del telefono con Google (vuoto = tutto a posto). */
+    fun syncProblems(ctx: Context): List<String> {
+        if (!hasPermission(ctx)) return emptyList()
+        val out = mutableListOf<String>()
+        try {
+            if (!ContentResolver.getMasterSyncAutomatically()) {
+                out += "La sincronizzazione automatica del telefono è SPENTA: gli eventi nuovi non arrivano da Google."
+            }
+            calendars(ctx).filter { it.isGoogle }.map { it.account }.distinct().forEach { name ->
+                val acc = Account(name, "com.google")
+                if (!ContentResolver.getSyncAutomatically(acc, CalendarContract.AUTHORITY)) {
+                    out += "Sincronizzazione di Calendario spenta per $name."
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Stato sincronizzazione non leggibile", e)
+        }
+        return out
+    }
+
+    /** True se Android sta sincronizzando (o sta per farlo) un calendario Google. */
+    fun syncInProgress(ctx: Context): Boolean = try {
+        calendars(ctx).filter { it.isGoogle }.map { it.account }.distinct().any { name ->
+            val acc = Account(name, "com.google")
+            ContentResolver.isSyncActive(acc, CalendarContract.AUTHORITY) ||
+                ContentResolver.isSyncPending(acc, CalendarContract.AUTHORITY)
+        }
+    } catch (e: Exception) {
+        false
+    }
+
     /** Testo di diagnostica: cosa vede l'app nel calendario del telefono. */
     fun diagnose(ctx: Context): String {
         if (!hasPermission(ctx)) return "Permesso calendario NON concesso."
@@ -221,6 +252,15 @@ object CalendarRepo {
 
         val days = Prefs.lookaheadDays(ctx)
         val sb = StringBuilder()
+        val problems = syncProblems(ctx)
+        if (problems.isNotEmpty()) {
+            problems.forEach { sb.append("⚠ ").append(it).append("\n") }
+            sb.append("\n")
+        } else if (syncInProgress(ctx)) {
+            sb.append("↻ Sincronizzazione con Google in corso…\n\n")
+        } else {
+            sb.append("✓ Sincronizzazione con Google attiva\n\n")
+        }
         sb.append("Account Google sul telefono: ")
         val googleAccounts = cals.filter { it.isGoogle }.map { it.account }.distinct()
         sb.append(if (googleAccounts.isEmpty()) "NESSUNO" else googleAccounts.joinToString())

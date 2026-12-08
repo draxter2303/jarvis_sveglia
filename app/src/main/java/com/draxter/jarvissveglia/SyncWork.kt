@@ -15,7 +15,11 @@ import java.util.concurrent.TimeUnit
 /** Risincronizza le sveglie dal calendario. */
 class SyncWorker(ctx: Context, params: WorkerParameters) : Worker(ctx, params) {
     override fun doWork(): Result {
-        AlarmScheduler.sync(applicationContext, inputData.getString("reason") ?: "periodica")
+        val reason = inputData.getString("reason") ?: "periodica"
+        // Ogni mezz'ora chiede anche ad Android di scaricare le novità da Google Calendar:
+        // appena arrivano, il calendario cambia e le sveglie si riprogrammano da sole.
+        if (reason == "periodica") CalendarRepo.requestGoogleSync(applicationContext)
+        AlarmScheduler.sync(applicationContext, reason)
         return Result.success()
     }
 }
@@ -40,8 +44,8 @@ object SyncWork {
     fun ensure(ctx: Context) {
         val wm = WorkManager.getInstance(ctx)
         wm.enqueueUniquePeriodicWork(
-            PERIODIC, ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<SyncWorker>(30, TimeUnit.MINUTES).build()
+            PERIODIC, ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<SyncWorker>(15, TimeUnit.MINUTES).build()
         )
         listenForCalendarChanges(ctx, ExistingWorkPolicy.KEEP)
     }

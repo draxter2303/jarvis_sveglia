@@ -152,6 +152,11 @@ class MainActivity : AppCompatActivity() {
         }
         enableCalendarsBtn = findViewById(R.id.btnEnableCalendars)
         enableCalendarsBtn.setOnClickListener {
+            if (enableCalendarsBtn.tag == "settings") {
+                Toast.makeText(this, "Attiva la sincronizzazione automatica e Calendario per il tuo account Google", Toast.LENGTH_LONG).show()
+                startSafe(Intent(Settings.ACTION_SYNC_SETTINGS))
+                return@setOnClickListener
+            }
             if (CalendarRepo.hasWritePermission(this)) enableCalendars()
             else askWriteCalendar.launch(Manifest.permission.WRITE_CALENDAR)
         }
@@ -216,10 +221,14 @@ class MainActivity : AppCompatActivity() {
             val items = if (sync) AlarmScheduler.sync(this, "app aperta") else Prefs.scheduled(this)
             val diag = CalendarRepo.diagnose(this)
             val disabled = CalendarRepo.disabledGoogleCalendars(this).isNotEmpty()
+            val syncOff = CalendarRepo.syncProblems(this).isNotEmpty()
             runOnUiThread {
                 render(items)
                 diagText.text = diag
-                enableCalendarsBtn.visibility = if (disabled) View.VISIBLE else View.GONE
+                enableCalendarsBtn.visibility = if (disabled || syncOff) View.VISIBLE else View.GONE
+                enableCalendarsBtn.text = if (disabled) "Attiva la sincronizzazione dei calendari Google"
+                else "Apri le impostazioni di sincronizzazione"
+                enableCalendarsBtn.tag = if (disabled) "enable" else "settings"
             }
         }
     }

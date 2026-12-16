@@ -10,9 +10,17 @@ import android.os.Build
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.graphics.Typeface
+import android.os.Handler
+import android.os.Looper
+import android.util.TypedValue
+import android.view.Gravity
 import android.view.View
+import android.view.ViewGroup
+import android.view.animation.DecelerateInterpolator
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -35,13 +43,17 @@ class MainActivity : AppCompatActivity() {
     private lateinit var snoozeInput: EditText
     private lateinit var offsetInput: EditText
     private lateinit var nextAlarm: TextView
-    private lateinit var alarmList: TextView
+    private lateinit var alarmList: LinearLayout
+    private lateinit var nextRing: HudRingView
+    private val ui = Handler(Looper.getMainLooper())
+    private var lastItems: List<AlarmItem> = emptyList()
+    private var ringAnimated = false
     private lateinit var syncInfo: TextView
     private lateinit var permBox: View
     private lateinit var permText: TextView
     private lateinit var permButton: Button
     private lateinit var diagText: TextView
-    private lateinit var reminderList: TextView
+    private lateinit var reminderList: LinearLayout
     private lateinit var remindersSwitch: MaterialSwitch
     private lateinit var reminderOffsetInput: EditText
     private lateinit var enableCalendarsBtn: Button
@@ -85,6 +97,11 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        nextRing = findViewById(R.id.nextRing)
+        nextRing.color = getColor(R.color.accent)
+        setupFold(R.id.diagHeader, R.id.diagBox, "◆  COSA VEDE L'APP NEL CALENDARIO")
+        setupFold(R.id.settingsHeader, R.id.settingsBox, "◆  IMPOSTAZIONI")
+        staggerIn(findViewById(R.id.mainColumn))
 
         enabledSwitch = findViewById(R.id.switchEnabled)
         keywordInput = findViewById(R.id.inputKeyword)
@@ -209,6 +226,54 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         showVoiceStatus()
         refresh(sync = true)
+        ui.removeCallbacks(tick)
+        ui.postDelayed(tick, 30_000)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        ui.removeCallbacks(tick)
+    }
+
+    /** Il conto alla rovescia si aggiorna da solo ogni 30 secondi, senza rileggere il calendario. */
+    private val tick = object : Runnable {
+        override fun run() {
+            renderNext(lastItems, animate = false)
+            ui.postDelayed(this, 30_000)
+        }
+    }
+
+    private fun dp(v: Float) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, resources.displayMetrics)
+
+    /** Entrata morbida: i blocchi della schermata compaiono uno dopo l'altro. */
+    private fun staggerIn(g: ViewGroup) {
+        for (i in 0 until minOf(g.childCount, 10)) {
+            val v = g.getChildAt(i)
+            v.alpha = 0f
+            v.translationY = dp(16f)
+            v.animate().alpha(1f).translationY(0f).setStartDelay(40L * i).setDuration(320)
+                .setInterpolator(DecelerateInterpolator(2f)).start()
+        }
+    }
+
+    /** Titolo che apre e chiude la sezione sotto, con la freccia che ruota. */
+    private fun setupFold(headerId: Int, boxId: Int, title: String) {
+        val header = findViewById<TextView>(headerId)
+        val box = findViewById<View>(boxId)
+        fun paint() { header.text = title + if (box.visibility == View.VISIBLE) "   ⌄" else "   ›" }
+        paint()
+        header.setOnClickListener {
+            it.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            if (box.visibility == View.VISIBLE) {
+                box.visibility = View.GONE
+            } else {
+                box.visibility = View.VISIBLE
+                box.alpha = 0f
+                box.translationY = -dp(8f)
+                box.animate().alpha(1f).translationY(0f).setDuration(260).setInterpolator(DecelerateInterpolator(2f)).start()
+            }
+            paint()
+        }
     }
 
     private fun refresh(sync: Boolean) {
@@ -233,37 +298,116 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    /** Anello e testo della prossima sveglia. L'anello si riempie man mano che la sveglia si avvicina (ultime 24 ore). */
+    private fun renderNext(items: List<AlarmItem>, animate: Boolean) {
+        val time = SimpleDateFormat("HH:mm", Locale.ITALY)
+        val offset = Prefs.offsetMinutes(this) * 60_000L
+        val accent = getColor(R.color.accent)
+        val dim = getColor(R.color.muted)
+        if (!Prefs.enabled(this)) {
+            nextRing.color = dim
+            nextRing.mainText = "OFF"
+            nextRing.subText = "sveglie disattivate"
+            nextRing.setProgress(0f, false)
+            nextAlarm.text = "Riattivale con l'interruttore qui sopra."
+        } else if (items.isEmpty()) {
+            nextRing.color = dim
+            nextRing.mainText = "--:--"
+            nextRing.subText = "nessuna sveglia"
+            nextRing.setProgress(0f, false)
+            nextAlarm.text = if (CalendarRepo.hasPermission(this))
+                "Nessun evento con \"${Prefs.keyword(this)}\" nei prossimi ${Prefs.lookaheadDays(this)} giorni.\nApri \"Cosa vede l'app nel calendario\" qui sotto."
+            else "Serve l'accesso al calendario"
+        } else {
+            val at = items.first().begin - offset
+            val left = (at - System.currentTimeMillis()).coerceAtLeast(0)
+            nextRing.color = accent
+            nextRing.mainText = time.format(Date(at))
+            nextRing.subText = countdown(at)
+            nextRing.setProgress(1f - (left / (24 * 3600_000f)).coerceIn(0f, 1f), animate)
+            nextAlarm.text = "${relativeDay(at)} alle ${time.format(Date(at))}"
+        }
+    }
+
+    /** Una riga in stile HUD: barretta colorata, giorno e ora, titolo. */
+    private fun row(color: Int, top: String, main: String, right: String?): View {
+        val r = LinearLayout(this)
+        r.orientation = LinearLayout.HORIZONTAL
+        r.gravity = Gravity.CENTER_VERTICAL
+        r.setPadding(0, dp(8f).toInt(), 0, dp(8f).toInt())
+        val bar = View(this)
+        bar.setBackgroundColor(color)
+        r.addView(bar, LinearLayout.LayoutParams(dp(3f).toInt(), dp(34f).toInt()))
+        val col = LinearLayout(this)
+        col.orientation = LinearLayout.VERTICAL
+        col.setPadding(dp(12f).toInt(), 0, dp(8f).toInt(), 0)
+        col.addView(TextView(this).apply {
+            text = top
+            setTextColor(color)
+            typeface = Typeface.MONOSPACE
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
+        })
+        col.addView(TextView(this).apply {
+            text = main
+            setTextColor(getColor(R.color.text))
+            typeface = HudFonts.light
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
+            setPadding(0, dp(3f).toInt(), 0, 0)
+            maxLines = 2
+        })
+        r.addView(col, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
+        if (right != null) r.addView(TextView(this).apply {
+            text = right
+            setTextColor(color)
+            typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 10f)
+            letterSpacing = 0.08f
+        })
+        return r
+    }
+
+    private fun emptyRow(text: String): View = TextView(this).apply {
+        this.text = text
+        setTextColor(getColor(R.color.muted))
+        typeface = Typeface.MONOSPACE
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
+        setPadding(0, dp(10f).toInt(), 0, dp(10f).toInt())
+        setLineSpacing(0f, 1.2f)
+    }
+
     private fun render(items: List<AlarmItem>) {
         val day = SimpleDateFormat("EEE d MMM", Locale.ITALY)
         val time = SimpleDateFormat("HH:mm", Locale.ITALY)
         val offset = Prefs.offsetMinutes(this) * 60_000L
+        lastItems = items
+        renderNext(items, animate = !ringAnimated)
+        ringAnimated = true
 
-        if (!Prefs.enabled(this)) {
-            nextAlarm.text = "Sveglie disattivate"
-        } else if (items.isEmpty()) {
-            nextAlarm.text = if (CalendarRepo.hasPermission(this))
-                "Nessun evento con \"${Prefs.keyword(this)}\" nei prossimi ${Prefs.lookaheadDays(this)} giorni.\nGuarda la sezione \"Cosa vede l'app\" qui sotto."
-            else "Serve l'accesso al calendario"
-        } else {
-            val first = items.first()
-            val at = first.begin - offset
-            nextAlarm.text = "${relativeDay(at)} alle ${time.format(Date(at))}\n${countdown(at)}"
-        }
-
-        alarmList.text = if (items.isEmpty()) "—" else items.joinToString("\n") {
-            val at = it.begin - offset
-            "${day.format(Date(at))}  ·  ${time.format(Date(at))}   ${AlarmService.cleanTitle(it.title)}"
+        val accent = getColor(R.color.accent)
+        alarmList.removeAllViews()
+        if (items.isEmpty()) alarmList.addView(emptyRow("Nessuna sveglia in programma."))
+        items.forEachIndexed { i, item ->
+            val at = item.begin - offset
+            alarmList.addView(row(if (i == 0) accent else withAlpha(accent, 150),
+                "${day.format(Date(at)).uppercase(Locale.ITALY)}  ·  ${time.format(Date(at))}",
+                AlarmService.cleanTitle(item.title), if (i == 0) countdown(at).uppercase(Locale.ITALY) else null))
         }
 
         val reminders = Prefs.scheduledReminders(this)
         val remOffset = Prefs.reminderOffsetMinutes(this) * 60_000L
-        reminderList.text = when {
-            !Prefs.remindersEnabled(this) -> "Promemoria disattivati"
-            reminders.isEmpty() -> "Nessun altro evento nelle prossime ${Prefs.REMINDER_DAYS * 24} ore"
-            else -> reminders.take(12).joinToString("\n") {
-                val at = it.begin - remOffset
-                "${day.format(Date(at))}  ·  ${time.format(Date(at))}   ${AlarmService.cleanTitle(it.title)}"
-            } + if (reminders.size > 12) "\n… e altri ${reminders.size - 12}" else ""
+        reminderList.removeAllViews()
+        when {
+            !Prefs.remindersEnabled(this) -> reminderList.addView(emptyRow("Promemoria disattivati"))
+            reminders.isEmpty() -> reminderList.addView(emptyRow("Nessun altro evento nelle prossime ${Prefs.REMINDER_DAYS * 24} ore"))
+            else -> {
+                reminders.take(12).forEach {
+                    val at = it.begin - remOffset
+                    val k = ReminderKind.of(it.title)
+                    reminderList.addView(row(k.color, "${k.glyph} ${day.format(Date(at)).uppercase(Locale.ITALY)}  ·  ${time.format(Date(at))}",
+                        AlarmService.cleanTitle(it.title), k.label.uppercase(Locale.ITALY)))
+                }
+                if (reminders.size > 12) reminderList.addView(emptyRow("… e altri ${reminders.size - 12}"))
+            }
         }
 
         val snoozeAt = Prefs.snoozeAt(this)

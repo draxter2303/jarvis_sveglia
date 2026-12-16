@@ -2,14 +2,16 @@
 <resources>
     <string name="app_name">Jarvis Sveglia</string>
 
-    <color name="bg">#0E1013</color>
-    <color name="card">#171A20</color>
-    <color name="line">#2B303A</color>
-    <color name="text">#ECEFF4</color>
-    <color name="muted">#9AA2B1</color>
-    <color name="accent">#C8F542</color>
-    <color name="accent_ink">#11160A</color>
-    <color name="warn">#FBBF24</color>
+    <!-- Palette HUD 2, la stessa di Jarvis Hub, Focus, Voce e Desktop -->
+    <color name="bg">#05080A</color>
+    <color name="card">#0A1114</color>
+    <color name="line">#1A2C30</color>
+    <color name="text">#E6F1F2</color>
+    <color name="muted">#6B8085</color>
+    <color name="accent">#C6FF00</color>
+    <color name="accent_ink">#05080A</color>
+    <color name="warn">#FFB300</color>
+    <color name="cyan">#00E5FF</color>
 
     <style name="Theme.JarvisSveglia" parent="Theme.Material3.Dark.NoActionBar">
         <item name="colorPrimary">@color/accent</item>
@@ -21,6 +23,80 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:statusBarColor">@color/bg</item>
         <item name="android:navigationBarColor">@color/bg</item>
+        <item name="colorSurface">@color/card</item>
+        <item name="colorOnSurface">@color/text</item>
+        <item name="android:colorControlHighlight">#3300E5FF</item>
+        <item name="android:windowAnimationStyle">@style/JarvisWindowAnim</item>
+    </style>
+
+    <style name="JarvisWindowAnim" parent="@android:style/Animation.Activity">
+        <item name="android:activityOpenEnterAnimation">@anim/hud_open_enter</item>
+        <item name="android:activityOpenExitAnimation">@anim/hud_open_exit</item>
+        <item name="android:activityCloseEnterAnimation">@anim/hud_close_enter</item>
+        <item name="android:activityCloseExitAnimation">@anim/hud_close_exit</item>
+    </style>
+
+    <!-- Titoli dei riquadri "◆ TITOLO" (come Jarvis Hub e Desktop) -->
+    <style name="HudHeader">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">22dp</item>
+        <item name="android:layout_marginBottom">8dp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.15</item>
+        <item name="android:textColor">@color/cyan</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- Titolo che apre e chiude la sezione sotto -->
+    <style name="HudHeader.Fold">
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:layout_marginBottom">2dp</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+
+    <!-- Bottoni HUD: contorno al neon, monospace maiuscolo, angoli quasi squadrati -->
+    <style name="HudBtn" parent="Widget.Material3.Button.OutlinedButton">
+        <item name="android:textColor">@color/accent</item>
+        <item name="strokeColor">@color/accent</item>
+        <item name="strokeWidth">1dp</item>
+        <item name="cornerRadius">4dp</item>
+        <item name="rippleColor">#40C6FF00</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">50dp</item>
+    </style>
+
+    <style name="HudBtn.Cyan">
+        <item name="android:textColor">@color/cyan</item>
+        <item name="strokeColor">@color/cyan</item>
+        <item name="rippleColor">#4000E5FF</item>
+    </style>
+
+    <style name="HudBtn.Warn">
+        <item name="android:textColor">@color/warn</item>
+        <item name="strokeColor">@color/warn</item>
+        <item name="rippleColor">#40FFB300</item>
+    </style>
+
+    <style name="HudBtn.Primary" parent="Widget.Material3.Button">
+        <item name="backgroundTint">@color/accent</item>
+        <item name="android:textColor">@color/accent_ink</item>
+        <item name="cornerRadius">4dp</item>
+        <item name="rippleColor">#33000000</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:textSize">12sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:minHeight">50dp</item>
     </style>
 
     <style name="Theme.JarvisSveglia.Alarm">
@@ -63,7 +139,8 @@
         <item name="android:layout_width">wrap_content</item>
         <item name="android:layout_height">wrap_content</item>
         <item name="android:textColor">@color/muted</item>
-        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">monospace</item>
+        <item name="android:textSize">12sp</item>
     </style>
 
     <style name="Field">

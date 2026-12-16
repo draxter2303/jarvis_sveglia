@@ -3,30 +3,39 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@color/bg"
-    android:fillViewport="true">
+    android:fillViewport="true"
+    android:overScrollMode="never"
+    android:scrollbars="none">
 
     <LinearLayout
+        android:id="@+id/mainColumn"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:animateLayoutChanges="true"
         android:orientation="vertical"
         android:padding="20dp">
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="@string/app_name"
+            android:layout_marginTop="6dp"
+            android:fontFamily="monospace"
+            android:letterSpacing="0.12"
+            android:text="◢ JARVIS // SVEGLIA"
             android:textColor="@color/text"
-            android:textSize="26sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
             android:layout_marginBottom="16dp"
-            android:text="Collegata al tuo Google Calendar"
+            android:fontFamily="monospace"
+            android:text="COLLEGATA A GOOGLE CALENDAR"
             android:textColor="@color/muted"
-            android:textSize="14sp" />
+            android:letterSpacing="0.1"
+            android:textSize="10sp" />
 
         <!-- Permessi mancanti -->
         <LinearLayout
@@ -43,23 +52,27 @@
                 android:id="@+id/permText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:fontFamily="monospace"
                 android:textColor="@color/warn"
-                android:textSize="15sp" />
+                android:textSize="13sp" />
 
             <Button
                 android:id="@+id/permButton"
-                style="@style/Widget.Material3.Button"
+                style="@style/HudBtn.Warn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:text="Concedi" />
         </LinearLayout>
 
-        <!-- Prossima sveglia -->
+        <!-- Prossima sveglia: anello del conto alla rovescia -->
         <LinearLayout
+            android:id="@+id/heroCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:animateLayoutChanges="true"
             android:background="@drawable/card"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
             android:padding="18dp">
 
@@ -73,10 +86,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="PROSSIMA SVEGLIA"
-                    android:textColor="@color/muted"
-                    android:textSize="12sp"
-                    android:letterSpacing="0.08" />
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.15"
+                    android:text="◆  PROSSIMA SVEGLIA"
+                    android:textColor="@color/cyan"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
 
                 <com.google.android.material.materialswitch.MaterialSwitch
                     android:id="@+id/switchEnabled"
@@ -84,76 +99,69 @@
                     android:layout_height="wrap_content" />
             </LinearLayout>
 
+            <com.draxter.jarvissveglia.HudRingView
+                android:id="@+id/nextRing"
+                android:layout_width="210dp"
+                android:layout_height="210dp"
+                android:layout_marginTop="6dp" />
+
             <TextView
                 android:id="@+id/nextAlarm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
+                android:fontFamily="sans-serif-light"
+                android:gravity="center"
+                android:lineSpacingExtra="4dp"
                 android:text="…"
-                android:textColor="@color/accent"
-                android:textSize="24sp"
-                android:textStyle="bold" />
+                android:textColor="@color/text"
+                android:textSize="17sp" />
 
             <Button
                 android:id="@+id/btnCancelSnooze"
-                style="@style/Widget.Material3.Button.TonalButton"
+                style="@style/HudBtn"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="10dp"
                 android:visibility="gone" />
         </LinearLayout>
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="6dp"
-            android:text="SVEGLIE PROGRAMMATE"
-            android:textColor="@color/muted"
-            android:textSize="12sp"
-            android:letterSpacing="0.08" />
+            style="@style/HudHeader"
+            android:text="◆  SVEGLIE PROGRAMMATE" />
 
-        <TextView
+        <LinearLayout
             android:id="@+id/alarmList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:animateLayoutChanges="true"
             android:background="@drawable/card"
-            android:fontFamily="monospace"
-            android:lineSpacingExtra="6dp"
-            android:padding="16dp"
-            android:text="—"
-            android:textColor="@color/text"
-            android:textSize="14sp" />
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp" />
 
         <TextView
             android:id="@+id/syncInfo"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
+            android:fontFamily="monospace"
             android:textColor="@color/muted"
             android:textSize="12sp" />
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="6dp"
-            android:text="PROSSIMI PROMEMORIA"
-            android:textColor="@color/muted"
-            android:textSize="12sp"
-            android:letterSpacing="0.08" />
+            style="@style/HudHeader"
+            android:text="◆  PROSSIMI PROMEMORIA" />
 
-        <TextView
+        <LinearLayout
             android:id="@+id/reminderList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:animateLayoutChanges="true"
             android:background="@drawable/card"
-            android:fontFamily="monospace"
-            android:lineSpacingExtra="6dp"
-            android:padding="16dp"
-            android:text="—"
-            android:textColor="@color/text"
-            android:textSize="14sp" />
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="8dp" />
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -163,7 +171,7 @@
 
             <Button
                 android:id="@+id/btnSync"
-                style="@style/Widget.Material3.Button"
+                style="@style/HudBtn.Primary"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
@@ -172,7 +180,7 @@
 
             <Button
                 android:id="@+id/btnTest"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/HudBtn"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
@@ -182,42 +190,40 @@
 
         <Button
             android:id="@+id/btnTestReminder"
-            style="@style/Widget.Material3.Button.OutlinedButton"
+            style="@style/HudBtn.Cyan"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Prova promemoria (10 s)" />
 
-        <!-- Diagnostica -->
+        <!-- Diagnostica (si apre toccando il titolo) -->
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="6dp"
-            android:text="COSA VEDE L'APP NEL CALENDARIO"
-            android:textColor="@color/muted"
-            android:textSize="12sp"
-            android:letterSpacing="0.08" />
+            android:id="@+id/diagHeader"
+            style="@style/HudHeader.Fold"
+            android:text="◆  COSA VEDE L'APP NEL CALENDARIO   ›" />
 
         <LinearLayout
+            android:id="@+id/diagBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/card"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="16dp"
+            android:visibility="gone">
 
             <TextView
                 android:id="@+id/diagText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:fontFamily="monospace"
                 android:lineSpacingExtra="3dp"
                 android:text="…"
                 android:textColor="@color/text"
                 android:textIsSelectable="true"
-                android:textSize="13sp" />
+                android:textSize="12sp" />
 
             <Button
                 android:id="@+id/btnEnableCalendars"
-                style="@style/Widget.Material3.Button"
+                style="@style/HudBtn.Warn"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
@@ -225,23 +231,20 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <!-- Impostazioni -->
+        <!-- Impostazioni (si aprono toccando il titolo) -->
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="6dp"
-            android:text="IMPOSTAZIONI"
-            android:textColor="@color/muted"
-            android:textSize="12sp"
-            android:letterSpacing="0.08" />
+            android:id="@+id/settingsHeader"
+            style="@style/HudHeader.Fold"
+            android:text="◆  IMPOSTAZIONI   ›" />
 
         <LinearLayout
+            android:id="@+id/settingsBox"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/card"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="16dp"
+            android:visibility="gone">
 
             <TextView
                 style="@style/Label"
@@ -406,7 +409,7 @@
 
             <Button
                 android:id="@+id/btnTestBriefing"
-                style="@style/Widget.Material3.Button.OutlinedButton"
+                style="@style/HudBtn.Cyan"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
@@ -414,7 +417,7 @@
 
             <Button
                 android:id="@+id/btnSave"
-                style="@style/Widget.Material3.Button"
+                style="@style/HudBtn.Primary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
@@ -426,8 +429,10 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:layout_marginBottom="24dp"
+            android:fontFamily="monospace"
+            android:lineSpacingExtra="3dp"
             android:text="Gli eventi con la parola chiave nel titolo diventano sveglie a tutto schermo; tutti gli altri eventi con un orario diventano promemoria. L'app legge il calendario del telefono, sincronizzato con Google Calendar: quando sposti, aggiungi o cancelli un evento, si aggiorna da sola."
             android:textColor="@color/muted"
-            android:textSize="12sp" />
+            android:textSize="11sp" />
     </LinearLayout>
 </ScrollView>
